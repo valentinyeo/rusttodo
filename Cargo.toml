@@ -1,6 +1,6 @@
 [package]
-name = "todo-cli-rs"
-version = "0.1.0"
+name = "rusttodo"
+version = "0.2.0"
 edition = "2021"
 description = "Minimal keyboard-first CLI and Windows edge-reveal GUI todo manager rewritten in Rust"
 license = "MIT"
@@ -10,11 +10,11 @@ name = "todo_cli_rs"
 path = "src/lib.rs"
 
 [[bin]]
-name = "todo-cli"
+name = "rusttodo"
 path = "src/bin/todo-cli.rs"
 
 [[bin]]
-name = "todopanel"
+name = "rusttodopanel"
 path = "src/bin/todopanel.rs"
 
 [features]

@@ -59,7 +59,7 @@ struct JsonTask<'a> {
 
 pub fn usage_text() -> &'static str {
     concat!(
-        "usage: todo-cli <command> [args]\n\n",
+        "usage: rusttodo <command> [args]\n\n",
         "  list [--all] [--json]   list tasks (active only unless --all)\n",
         "  add <text...>           add a task\n",
         "  done|undone <n>         set completion of task n\n",
@@ -97,7 +97,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
                     "--json" => as_json = true,
                     other => {
                         return Err(CommandResult::err(format!(
-                            "todo-cli: unknown flag for list: {other}\n"
+                            "rusttodo: unknown flag for list: {other}\n"
                         )));
                     }
                 }
@@ -108,16 +108,16 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
         "add" | "a" => {
             let text = args[1..].join(" ");
             if text.trim().is_empty() {
-                return Err(CommandResult::err("todo-cli: nothing to add\n"));
+                return Err(CommandResult::err("rusttodo: nothing to add\n"));
             }
             Ok(Command::Add { text })
         }
         "done" | "undone" => {
             let Some(raw) = args.get(1) else {
-                return Err(CommandResult::err("todo-cli: missing task number\n"));
+                return Err(CommandResult::err("rusttodo: missing task number\n"));
             };
             let Some(index) = TaskIndex::parse(raw) else {
-                return Err(CommandResult::err("todo-cli: bad task number\n"));
+                return Err(CommandResult::err("rusttodo: bad task number\n"));
             };
             if cmd == "done" {
                 Ok(Command::Done { index })
@@ -127,23 +127,23 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
         }
         "edit" => {
             if args.len() < 3 {
-                return Err(CommandResult::err("todo-cli: usage: edit <n> <text...>\n"));
+                return Err(CommandResult::err("rusttodo: usage: edit <n> <text...>\n"));
             }
             let Some(index) = TaskIndex::parse(&args[1]) else {
-                return Err(CommandResult::err("todo-cli: bad task number\n"));
+                return Err(CommandResult::err("rusttodo: bad task number\n"));
             };
             let text = args[2..].join(" ");
             if text.trim().is_empty() {
-                return Err(CommandResult::err("todo-cli: empty replacement text\n"));
+                return Err(CommandResult::err("rusttodo: empty replacement text\n"));
             }
             Ok(Command::Edit { index, text })
         }
         "rm" | "remove" => {
             let Some(raw) = args.get(1) else {
-                return Err(CommandResult::err("todo-cli: missing task number\n"));
+                return Err(CommandResult::err("rusttodo: missing task number\n"));
             };
             let Some(index) = TaskIndex::parse(raw) else {
-                return Err(CommandResult::err("todo-cli: bad task number\n"));
+                return Err(CommandResult::err("rusttodo: bad task number\n"));
             };
             Ok(Command::Remove { index })
         }
@@ -156,7 +156,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
                     "--done" | "--checked" | "-d" => done_only = true,
                     other => {
                         return Err(CommandResult::err(format!(
-                            "todo-cli: unknown flag for clear: {other}\n"
+                            "rusttodo: unknown flag for clear: {other}\n"
                         )));
                     }
                 }
@@ -167,7 +167,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
         _ => Err(CommandResult {
             exit_code: 1,
             stdout: usage_text().to_string(),
-            stderr: format!("todo-cli: unknown command: {cmd}\n"),
+            stderr: format!("rusttodo: unknown command: {cmd}\n"),
             mutated: false,
         }),
     }
@@ -176,7 +176,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, CommandResult> {
 pub fn execute(cmd: Command, store: &mut TodoStore, store_path: &Path) -> CommandResult {
     match cmd {
         Command::Help => CommandResult::ok(usage_text(), false),
-        Command::Version => CommandResult::ok(format!("todo-cli {VERSION}\n"), false),
+        Command::Version => CommandResult::ok(format!("rusttodo {VERSION}\n"), false),
         Command::Path => CommandResult::ok(format!("{}\n", store_path.display()), false),
         Command::Doctor => {
             let exists = store_path.exists();
@@ -223,37 +223,37 @@ pub fn execute(cmd: Command, store: &mut TodoStore, store_path: &Path) -> Comman
         }
         Command::Add { text } => match store.add(&text) {
             Some(idx) => CommandResult::ok(format!("added #{}\n", idx.one_based()), true),
-            None => CommandResult::err("todo-cli: nothing to add\n"),
+            None => CommandResult::err("rusttodo: nothing to add\n"),
         },
         Command::Done { index } => {
             if store.set_done(index, true) {
                 CommandResult::ok("", true)
             } else {
-                CommandResult::err("todo-cli: no such task\n")
+                CommandResult::err("rusttodo: no such task\n")
             }
         }
         Command::Undone { index } => {
             if store.set_done(index, false) {
                 CommandResult::ok("", true)
             } else {
-                CommandResult::err("todo-cli: no such task\n")
+                CommandResult::err("rusttodo: no such task\n")
             }
         }
         Command::Edit { index, text } => match store.edit(index, &text) {
             Some(true) => CommandResult::ok("", true),
-            Some(false) => CommandResult::err("todo-cli: no such task\n"),
-            None => CommandResult::err("todo-cli: empty replacement text\n"),
+            Some(false) => CommandResult::err("rusttodo: no such task\n"),
+            None => CommandResult::err("rusttodo: empty replacement text\n"),
         },
         Command::Remove { index } => {
             if store.remove(index) {
                 CommandResult::ok("", true)
             } else {
-                CommandResult::err("todo-cli: no such task\n")
+                CommandResult::err("rusttodo: no such task\n")
             }
         }
         Command::Clear { yes, done_only } => {
             if !yes {
-                return CommandResult::err("todo-cli: refusing to clear without --yes\n");
+                return CommandResult::err("rusttodo: refusing to clear without --yes\n");
             }
             if done_only {
                 store.clear_done();
@@ -262,7 +262,7 @@ pub fn execute(cmd: Command, store: &mut TodoStore, store_path: &Path) -> Comman
             }
             CommandResult::ok("", true)
         }
-        Command::Sync => CommandResult::err("todo-cli: cloud sync is not configured yet\n"),
+        Command::Sync => CommandResult::err("rusttodo: cloud sync is not configured yet\n"),
     }
 }
 

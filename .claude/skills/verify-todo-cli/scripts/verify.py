@@ -31,8 +31,8 @@ def main() -> int:
     args = parser.parse_args()
 
     bin_dir = Path(args.bin_dir).resolve()
-    cli_bin = bin_dir / exe_name("todo-cli")
-    panel_bin = bin_dir / exe_name("todopanel")
+    cli_bin = bin_dir / exe_name("rusttodo")
+    panel_bin = bin_dir / exe_name("rusttodopanel")
     if not cli_bin.exists():
         print(f"Missing CLI binary: {cli_bin}", file=sys.stderr)
         return 1
@@ -57,7 +57,7 @@ def main() -> int:
                 raise AssertionError(f"Expected {expect_stdout_sub!r} in stdout: {res}")
             return res
 
-        check([str(cli_bin), "--version"], 0, "todo-cli ")
+        check([str(cli_bin), "--version"], 0, "rusttodo ")
         check([str(cli_bin), "--doctor"], 0, "ok version=")
         check([str(cli_bin), "path"], 0, str(store_path))
         check([str(cli_bin), "list"], 0, "(no tasks)")
@@ -87,7 +87,7 @@ def main() -> int:
 
         panel_info = None
         if panel_bin.exists():
-            check([str(panel_bin), "--version"], 0, "todopanel ")
+            check([str(panel_bin), "--version"], 0, "rusttodopanel ")
             check([str(panel_bin), "--doctor"], 0, "ok version=")
             check([str(panel_bin), "--self-test"], 0, "self-test ok")
             panel_info = {"path": str(panel_bin), "size_bytes": panel_bin.stat().st_size}

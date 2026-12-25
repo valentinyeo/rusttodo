@@ -57,12 +57,12 @@ fn handle_cli_flags(args: &[String]) -> Option<ExitCode> {
     let first = args.first().map(String::as_str)?;
     match first {
         "--version" | "-V" => {
-            println!("todopanel {VERSION}");
+            println!("rusttodopanel {VERSION}");
             Some(ExitCode::SUCCESS)
         }
         "--help" | "-h" => {
             println!(
-                "todopanel {VERSION}\n\n\
+                "rusttodopanel {VERSION}\n\n\
                  Windows edge-reveal & docked todo panel.\n\n\
                  Flags:\n  --version     print version\n  --help        show help\n  \
                  --doctor      check runtime readiness\n  --self-test   run headless core self-test"
@@ -87,7 +87,7 @@ fn handle_cli_flags(args: &[String]) -> Option<ExitCode> {
                 Some(ExitCode::SUCCESS)
             }
             Err(err) => {
-                eprintln!("todopanel self-test failed: {err}");
+                eprintln!("rusttodopanel self-test failed: {err}");
                 Some(ExitCode::from(1))
             }
         },
@@ -102,7 +102,7 @@ fn main() -> ExitCode {
         return code;
     }
     eprintln!(
-        "todopanel GUI runs on Windows. Use `todo-cli` on Linux, or pass --self-test / --doctor."
+        "rusttodopanel GUI runs on Windows. Use `rusttodo` on Linux, or pass --self-test."
     );
     ExitCode::from(1)
 }
@@ -461,7 +461,7 @@ mod win_gui {
 
     fn post_deepgram(wav: &[u8], key: &ApiKey) -> Option<String> {
         unsafe {
-            let agent = to_wide("todopanel-rs/0.1");
+            let agent = to_wide("rusttodopanel/0.2");
             let server = to_wide("api.deepgram.com");
             let verb = to_wide("POST");
             let object =
@@ -1127,7 +1127,7 @@ mod win_gui {
 
         draw_text(
             hdc,
-            "TODO",
+            "RUSTTODO",
             make_rect(l.pad, l.header_y, st.panel_w, l.header_y + l.header_h),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE,
             th.pal.text,
@@ -1138,7 +1138,7 @@ mod win_gui {
             hdc,
             &active_label,
             make_rect(
-                l.pad + px(dpi, 58),
+                l.pad + px(dpi, 110),
                 l.header_y,
                 st.panel_w,
                 l.header_y + l.header_h,
@@ -1998,7 +1998,7 @@ mod win_gui {
                     if let Some((menu_hwnd, docked)) = with_gui(|st| (st.hwnd, st.docked)) {
                         let m = CreatePopupMenu();
                         if !m.is_null() {
-                            let open_w = to_wide("Open Todo");
+                            let open_w = to_wide("Open RustTodo");
                             let dock_w = to_wide("Dock to Right Edge");
                             let quit_w = to_wide("Quit");
                             AppendMenuW(m, MF_STRING, ID_TRAY_OPEN, open_w.as_ptr());
@@ -2141,8 +2141,8 @@ mod win_gui {
 
     pub fn run() {
         unsafe {
-            let mutex_name = to_wide("zigtodo_singleton_mutex_v1");
-            let cls_name = to_wide("ZigTodoPanel");
+            let mutex_name = to_wide("rusttodo_singleton_mutex_v1");
+            let cls_name = to_wide("RustTodoPanel");
             let _mutex = CreateMutexW(null(), 1, mutex_name.as_ptr());
             if GetLastError() == ERROR_ALREADY_EXISTS {
                 let existing = FindWindowW(cls_name.as_ptr(), null());
@@ -2268,7 +2268,7 @@ mod win_gui {
                 return;
             }
 
-            let title = to_wide("todopanel");
+            let title = to_wide("RustTodo Panel");
             let hwnd = CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
                 cls_name.as_ptr(),
@@ -2346,7 +2346,7 @@ mod win_gui {
                 st.nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
                 st.nid.uCallbackMessage = WM_TRAY;
                 st.nid.hIcon = st.h_icon;
-                let tip = to_wide("todopanel - click to open");
+                let tip = to_wide("RustTodo Panel - click to open");
                 let copy_len = tip.len().min(st.nid.szTip.len() - 1);
                 st.nid.szTip[..copy_len].copy_from_slice(&tip[..copy_len]);
                 Shell_NotifyIconW(NIM_ADD, &st.nid);

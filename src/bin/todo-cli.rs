@@ -71,7 +71,7 @@ fn main() -> ExitCode {
     let mut store = match TodoStore::load_from_path(&store_path) {
         Ok(s) => s,
         Err(err) => {
-            eprintln!("todo-cli: cannot read store: {err}");
+            eprintln!("rusttodo: cannot read store: {err}");
             return ExitCode::from(1);
         }
     };
@@ -79,7 +79,7 @@ fn main() -> ExitCode {
     let res = execute(cmd, &mut store, &store_path);
     if res.mutated {
         if let Err(err) = store.save_atomic(&store_path) {
-            eprintln!("todo-cli: cannot write store: {err}");
+            eprintln!("rusttodo: cannot write store: {err}");
             return ExitCode::from(1);
         }
     }
