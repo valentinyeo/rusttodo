@@ -632,14 +632,13 @@ mod win_gui {
         static GUI: RefCell<Option<GuiState>> = const { RefCell::new(None) };
     }
 
-    fn with_gui<F, R>(f: F) -> R
+    fn with_gui<F, R>(f: F) -> Option<R>
     where
         F: FnOnce(&mut GuiState) -> R,
     {
         GUI.with(|cell| {
-            let mut borrow = cell.borrow_mut();
-            let st = borrow.as_mut().expect("gui initialized");
-            f(st)
+            let mut borrow = cell.try_borrow_mut().ok()?;
+            Some(f(borrow.as_mut()?))
         })
     }
 
@@ -1504,7 +1503,7 @@ mod win_gui {
     }
 
     unsafe extern "system" fn edit_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-        let (is_row, old_proc) = with_gui(|st| {
+        let Some((is_row, old_proc)) = with_gui(|st| {
             let is_row = hwnd == st.h_row_edit;
             let old = if is_row {
                 st.old_row_edit_proc
@@ -1512,9 +1511,13 @@ mod win_gui {
                 st.old_input_proc
             };
             (is_row, old)
-        });
+        }) else {
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        };
         match msg {
-            WM_LBUTTONDOWN => with_gui(|st| st.pinned = true),
+            WM_LBUTTONDOWN => {
+                with_gui(|st| st.pinned = true);
+            }
             WM_KEYDOWN => {
                 let mut handled = false;
                 with_gui(|st| {
@@ -1612,23 +1615,6 @@ mod win_gui {
             }
         }
         LoadIconW(null_mut(), IDI_APPLICATION)
-    }
-
-    unsafe fn show_tray_menu(st: &GuiState) {
-        SetForegroundWindow(st.hwnd);
-        let mut pt = POINT { x: 0, y: 0 };
-        GetCursorPos(&mut pt);
-        let menu = CreatePopupMenu();
-        let open_w = to_wide("Open");
-        let dock_w = to_wide("Docked mode");
-        let quit_w = to_wide("Quit");
-        AppendMenuW(menu, MF_STRING, ID_TRAY_OPEN, open_w.as_ptr());
-        let dock_flags = MF_STRING | if st.docked { MF_CHECKED } else { 0 };
-        AppendMenuW(menu, dock_flags, ID_TRAY_DOCK, dock_w.as_ptr());
-        AppendMenuW(menu, MF_STRING, ID_TRAY_QUIT, quit_w.as_ptr());
-        TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, st.hwnd, null());
-        PostMessageW(st.hwnd, WM_NULL, 0, 0);
-        DestroyMenu(menu);
     }
 
     unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -1960,7 +1946,8 @@ mod win_gui {
                 SetTextColor(hdc, th.pal.text);
                 SetBkColor(hdc, th.pal.input);
                 th.br_input as isize
-            }),
+            })
+            .unwrap_or(0),
             WM_HOTKEY => {
                 with_gui(|st| match wp as i32 {
                     HOTKEY_OPEN => st.toggle_panel(),
@@ -2008,14 +1995,35 @@ mod win_gui {
                 if ev == WM_LBUTTONUP || ev == WM_LBUTTONDBLCLK {
                     with_gui(|st| st.toggle_panel());
                 } else if ev == WM_RBUTTONUP {
-                    with_gui(|st| show_tray_menu(st));
+                    if let Some((menu_hwnd, docked)) = with_gui(|st| (st.hwnd, st.docked)) {
+                        let m = CreatePopupMenu();
+                        if !m.is_null() {
+                            let open_w = to_wide("Open Todo");
+                            let dock_w = to_wide("Dock to Right Edge");
+                            let quit_w = to_wide("Quit");
+                            AppendMenuW(m, MF_STRING, ID_TRAY_OPEN, open_w.as_ptr());
+                            let dock_flags = MF_STRING | if docked { MF_CHECKED } else { 0 };
+                            AppendMenuW(m, dock_flags, ID_TRAY_DOCK, dock_w.as_ptr());
+                            AppendMenuW(m, MF_STRING, ID_TRAY_QUIT, quit_w.as_ptr());
+                            let mut pt = POINT { x: 0, y: 0 };
+                            GetCursorPos(&mut pt);
+                            SetForegroundWindow(menu_hwnd);
+                            TrackPopupMenu(m, TPM_RIGHTBUTTON, pt.x, pt.y, 0, menu_hwnd, null());
+                            PostMessageW(menu_hwnd, WM_NULL, 0, 0);
+                            DestroyMenu(m);
+                        }
+                    }
                 }
                 0
             }
             WM_COMMAND => {
                 match wp & 0xFFFF {
-                    ID_TRAY_OPEN => with_gui(|st| st.expand_and_focus()),
-                    ID_TRAY_DOCK => with_gui(|st| st.toggle_dock()),
+                    ID_TRAY_OPEN => {
+                        with_gui(|st| st.expand_and_focus());
+                    }
+                    ID_TRAY_DOCK => {
+                        with_gui(|st| st.toggle_dock());
+                    }
                     ID_TRAY_QUIT => {
                         DestroyWindow(hwnd);
                     }
@@ -2087,7 +2095,8 @@ mod win_gui {
                     } else {
                         None
                     }
-                });
+                })
+                .flatten();
                 if let Some(cid) = cursor_id {
                     SetCursor(LoadCursorW(null_mut(), cid));
                     return 1;
