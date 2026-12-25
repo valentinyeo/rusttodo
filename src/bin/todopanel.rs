@@ -191,14 +191,14 @@ mod win_gui {
         SetCursor, SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowLongPtrW,
         SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TrackPopupMenu,
         TranslateMessage, CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, GWLP_WNDPROC, HICON, HMENU,
-        HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION, LR_DEFAULTCOLOR, MF_CHECKED,
-        MF_STRING, MSG, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER,
-        SW_HIDE, SW_SHOW, SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE, WM_ACTIVATE, WM_APP,
-        WM_CHAR, WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY,
-        WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-        WM_MOUSEWHEEL, WM_NULL, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE, WM_SIZE,
-        WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD, WS_CLIPCHILDREN,
-        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION, LR_DEFAULTCOLOR,
+        MF_CHECKED, MF_STRING, MSG, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE,
+        SWP_NOZORDER, SW_HIDE, SW_SHOW, SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE,
+        WM_ACTIVATE, WM_APP, WM_CHAR, WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY,
+        WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
+        WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NULL, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR,
+        WM_SETTINGCHANGE, WM_SIZE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD,
+        WS_CLIPCHILDREN, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
 
     const WIM_DATA: u32 = 0x03C0;
@@ -378,7 +378,7 @@ mod win_gui {
                 &mut hwi,
                 WAVE_MAPPER,
                 &fmt,
-                wave_in_proc as usize,
+                wave_in_proc as *const () as usize,
                 0,
                 CALLBACK_FUNCTION,
             );
@@ -1665,11 +1665,10 @@ mod win_gui {
                         st.hinst,
                         null(),
                     );
-                    let oi =
-                        SetWindowLongPtrW(st.h_input, GWLP_WNDPROC, edit_proc as usize as isize);
+                    let ep = edit_proc as *const () as usize as isize;
+                    let oi = SetWindowLongPtrW(st.h_input, GWLP_WNDPROC, ep);
                     st.old_input_proc = std::mem::transmute::<isize, WNDPROC>(oi);
-                    let orr =
-                        SetWindowLongPtrW(st.h_row_edit, GWLP_WNDPROC, edit_proc as usize as isize);
+                    let orr = SetWindowLongPtrW(st.h_row_edit, GWLP_WNDPROC, ep);
                     st.old_row_edit_proc = std::mem::transmute::<isize, WNDPROC>(orr);
                     let margin = px(st.dpi, 6) as isize;
                     SendMessageW(
