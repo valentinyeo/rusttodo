@@ -22,7 +22,13 @@ fn run_self_test() -> Result<String, String> {
     if model.store.len() != 1 || model.selected != Some(0) {
         return Err("selection clamping after delete failed".to_string());
     }
-    let cfg = DockConfig::parse(&DockConfig { docked: true, dock_width: 420 }.serialize());
+    let cfg = DockConfig::parse(
+        &DockConfig {
+            docked: true,
+            dock_width: 420,
+        }
+        .serialize(),
+    );
     if !cfg.docked || cfg.dock_width != 420 {
         return Err("dock config roundtrip failed".to_string());
     }
@@ -64,7 +70,11 @@ fn handle_cli_flags(args: &[String]) -> Option<ExitCode> {
             Some(ExitCode::SUCCESS)
         }
         "--doctor" => {
-            let platform = if cfg!(windows) { "windows" } else { "non-windows" };
+            let platform = if cfg!(windows) {
+                "windows"
+            } else {
+                "non-windows"
+            };
             let has_key = env::var("DEEPGRAM_API_KEY")
                 .map(|v| !v.trim().is_empty())
                 .unwrap_or(false);
@@ -125,25 +135,27 @@ mod win_gui {
         build_wav_16khz_mono, extract_transcript, ApiKey, DictationState, MAX_REC_BYTES,
         MIN_AUDIO_BYTES, SAMPLE_RATE,
     };
-    use todo_cli_rs::core::panel_model::{Layout, Palette, PanelMode, PanelModel, DARK_PALETTE, LIGHT_PALETTE};
+    use todo_cli_rs::core::panel_model::{
+        Layout, Palette, PanelMode, PanelModel, DARK_PALETTE, LIGHT_PALETTE,
+    };
     use todo_cli_rs::core::store::TodoStore;
 
     use windows_sys::Win32::Foundation::{
-        ERROR_ALREADY_EXISTS, GetLastError, HWND, HINSTANCE, LPARAM, LRESULT, POINT, RECT, WPARAM,
+        GetLastError, ERROR_ALREADY_EXISTS, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM,
     };
     use windows_sys::Win32::Graphics::Gdi::{
         BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreatePen,
         CreateSolidBrush, DeleteDC, DeleteObject, DrawTextW, EndPaint, FillRect, GetStockObject,
         IntersectClipRect, InvalidateRect, LineTo, MoveToEx, RestoreDC, RoundRect, SaveDC,
-        SelectObject, SetBkColor, SetBkMode, SetTextColor, CLEARTYPE_QUALITY, DEFAULT_CHARSET,
-        DEFAULT_PITCH, DT_CENTER, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX, DT_SINGLELINE,
-        DT_VCENTER, FW_MEDIUM, FW_NORMAL, FW_SEMIBOLD, HBRUSH, HDC, HFONT, HPEN,
+        SelectObject, SetBkColor, SetBkMode, SetTextColor, UpdateWindow, CLEARTYPE_QUALITY,
+        DEFAULT_CHARSET, DEFAULT_PITCH, DT_CENTER, DT_END_ELLIPSIS, DT_LEFT, DT_NOPREFIX,
+        DT_SINGLELINE, DT_VCENTER, FW_MEDIUM, FW_NORMAL, FW_SEMIBOLD, HBRUSH, HDC, HFONT, HPEN,
         NULL_BRUSH, NULL_PEN, PAINTSTRUCT, PS_SOLID, SRCCOPY, TRANSPARENT,
     };
     use windows_sys::Win32::Media::Audio::{
         waveInAddBuffer, waveInClose, waveInOpen, waveInPrepareHeader, waveInReset, waveInStart,
         waveInStop, waveInUnprepareHeader, CALLBACK_FUNCTION, HWAVEIN, WAVEFORMATEX, WAVEHDR,
-        WAVE_MAPPER, WIM_DATA,
+        WAVE_MAPPER,
     };
     use windows_sys::Win32::Networking::WinHttp::{
         WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpReadData,
@@ -156,9 +168,7 @@ mod win_gui {
     use windows_sys::Win32::System::Threading::{
         AttachThreadInput, CreateMutexW, GetCurrentThreadId,
     };
-    use windows_sys::Win32::UI::Controls::{
-        EC_LEFTMARGIN, EC_RIGHTMARGIN, EM_SETMARGINS, EM_SETSEL,
-    };
+    use windows_sys::Win32::UI::Controls::{EM_SETMARGINS, EM_SETSEL};
     use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         GetFocus, GetKeyState, RegisterHotKey, ReleaseCapture, SetCapture, SetFocus,
@@ -179,18 +189,22 @@ mod win_gui {
         GetSystemMetrics, GetWindowTextW, GetWindowThreadProcessId, KillTimer, LoadCursorW,
         LoadIconW, MoveWindow, PostMessageW, PostQuitMessage, RegisterClassExW, SendMessageW,
         SetCursor, SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowLongPtrW,
-        SetWindowPos, SetWindowTextW,
-        ShowWindow, SystemParametersInfoW, TrackPopupMenu, TranslateMessage, UpdateWindow,
-        CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, GWLP_WNDPROC, HICON, HMENU, HWND_TOPMOST,
-        IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION, LR_DEFAULTCOLOR, MF_CHECKED, MF_STRING,
-        MSG, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE,
-        SW_SHOW, SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CHAR,
-        WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN,
-        WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSELEAVE, WM_MOUSEMOVE,
+        SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TrackPopupMenu,
+        TranslateMessage, CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, GWLP_WNDPROC, HICON, HMENU,
+        HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION, LR_DEFAULTCOLOR, MF_CHECKED,
+        MF_STRING, MSG, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER,
+        SW_HIDE, SW_SHOW, SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE, WM_ACTIVATE, WM_APP,
+        WM_CHAR, WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY,
+        WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
         WM_MOUSEWHEEL, WM_NULL, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE, WM_SIZE,
         WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD, WS_CLIPCHILDREN,
         WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
+
+    const WIM_DATA: u32 = 0x03C0;
+    const WM_MOUSELEAVE: u32 = 0x02A3;
+    const EC_LEFTMARGIN: u32 = 1;
+    const EC_RIGHTMARGIN: u32 = 2;
 
     const HOTKEY_OPEN: i32 = 1;
     const HOTKEY_DICT: i32 = 2;
@@ -220,6 +234,10 @@ mod win_gui {
         hdrs: Vec<WAVEHDR>,
         abufs: Vec<Vec<u8>>,
     }
+
+    // SAFETY: DictationRuntime is always guarded by DICT_RT Mutex and its Win32 WAVEHDR
+    // pointers only reference buffers owned by `abufs` while recording is active.
+    unsafe impl Send for DictationRuntime {}
 
     impl DictationRuntime {
         fn new() -> Self {
@@ -382,11 +400,7 @@ mod win_gui {
                         &mut rt.hdrs[i],
                         std::mem::size_of::<WAVEHDR>() as u32,
                     );
-                    waveInAddBuffer(
-                        hwi,
-                        &mut rt.hdrs[i],
-                        std::mem::size_of::<WAVEHDR>() as u32,
-                    );
+                    waveInAddBuffer(hwi, &mut rt.hdrs[i], std::mem::size_of::<WAVEHDR>() as u32);
                 }
                 waveInStart(hwi);
                 rt.state = DictationState::Recording;
@@ -450,9 +464,8 @@ mod win_gui {
             let agent = to_wide("todopanel-rs/0.1");
             let server = to_wide("api.deepgram.com");
             let verb = to_wide("POST");
-            let object = to_wide(
-                "/v1/listen?model=nova-2&smart_format=true&punctuate=true&language=en",
-            );
+            let object =
+                to_wide("/v1/listen?model=nova-2&smart_format=true&punctuate=true&language=en");
             let session = WinHttpOpen(
                 agent.as_ptr(),
                 WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
@@ -501,12 +514,8 @@ mod win_gui {
                 let mut chunk = [0u8; 4096];
                 loop {
                     let mut got = 0u32;
-                    if WinHttpReadData(
-                        req,
-                        chunk.as_mut_ptr().cast(),
-                        chunk.len() as u32,
-                        &mut got,
-                    ) == 0
+                    if WinHttpReadData(req, chunk.as_mut_ptr().cast(), chunk.len() as u32, &mut got)
+                        == 0
                         || got == 0
                     {
                         break;
@@ -697,7 +706,8 @@ mod win_gui {
 
     fn is_light_theme() -> bool {
         unsafe {
-            let subkey = to_wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+            let subkey =
+                to_wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
             let value = to_wide("AppsUseLightTheme");
             let mut data: u32 = 0;
             let mut size = std::mem::size_of::<u32>() as u32;
@@ -1069,7 +1079,15 @@ mod win_gui {
     unsafe fn fill_rounded(hdc: HDC, rc: RECT, radius: i32, brush: HBRUSH) {
         let ob = SelectObject(hdc, brush);
         let op = SelectObject(hdc, GetStockObject(NULL_PEN));
-        RoundRect(hdc, rc.left, rc.top, rc.right, rc.bottom, radius * 2, radius * 2);
+        RoundRect(
+            hdc,
+            rc.left,
+            rc.top,
+            rc.right,
+            rc.bottom,
+            radius * 2,
+            radius * 2,
+        );
         SelectObject(hdc, op);
         SelectObject(hdc, ob);
     }
@@ -1077,19 +1095,20 @@ mod win_gui {
     unsafe fn stroke_rounded(hdc: HDC, rc: RECT, radius: i32, pen: HPEN) {
         let ob = SelectObject(hdc, GetStockObject(NULL_BRUSH));
         let op = SelectObject(hdc, pen);
-        RoundRect(hdc, rc.left, rc.top, rc.right, rc.bottom, radius * 2, radius * 2);
+        RoundRect(
+            hdc,
+            rc.left,
+            rc.top,
+            rc.right,
+            rc.bottom,
+            radius * 2,
+            radius * 2,
+        );
         SelectObject(hdc, op);
         SelectObject(hdc, ob);
     }
 
-    unsafe fn draw_text(
-        hdc: HDC,
-        text: &str,
-        rc: RECT,
-        flags: u32,
-        color: u32,
-        font: HFONT,
-    ) {
+    unsafe fn draw_text(hdc: HDC, text: &str, rc: RECT, flags: u32, color: u32, font: HFONT) {
         let wide = to_wide(text);
         let mut r = rc;
         let of = SelectObject(hdc, font);
@@ -1130,7 +1149,12 @@ mod win_gui {
             st.font_caption,
         );
 
-        let crc = make_rect(l.clear_x, l.clear_y, l.clear_x + l.clear_w, l.clear_y + l.clear_h);
+        let crc = make_rect(
+            l.clear_x,
+            l.clear_y,
+            l.clear_x + l.clear_w,
+            l.clear_y + l.clear_h,
+        );
         if st.hover_clear {
             fill_rounded(hdc, crc, px(dpi, 6), th.br_hover);
         }
@@ -1139,11 +1163,20 @@ mod win_gui {
             "Clear",
             crc,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-            if st.hover_clear { th.pal.danger } else { th.pal.muted },
+            if st.hover_clear {
+                th.pal.danger
+            } else {
+                th.pal.muted
+            },
             st.font_caption,
         );
 
-        let drc = make_rect(l.dock_x, l.clear_y, l.dock_x + l.dock_w, l.clear_y + l.dock_h);
+        let drc = make_rect(
+            l.dock_x,
+            l.clear_y,
+            l.dock_x + l.dock_w,
+            l.clear_y + l.dock_h,
+        );
         if st.hover_dock {
             fill_rounded(hdc, drc, px(dpi, 6), th.br_hover);
         }
@@ -1152,11 +1185,20 @@ mod win_gui {
             if st.docked { "Undock" } else { "Dock" },
             drc,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-            if st.docked { th.pal.accent } else { th.pal.muted },
+            if st.docked {
+                th.pal.accent
+            } else {
+                th.pal.muted
+            },
             st.font_caption,
         );
 
-        let container = make_rect(l.pad, l.input_y, l.add_x - px(dpi, 10), l.input_y + l.input_h);
+        let container = make_rect(
+            l.pad,
+            l.input_y,
+            l.add_x - px(dpi, 10),
+            l.input_y + l.input_h,
+        );
         fill_rounded(hdc, container, px(dpi, 10), th.br_input);
         let pen = if GetFocus() == st.h_input {
             th.pen_accent
@@ -1170,7 +1212,11 @@ mod win_gui {
             hdc,
             add_rc,
             px(dpi, 10),
-            if st.hover_add { th.br_accent_hi } else { th.br_accent },
+            if st.hover_add {
+                th.br_accent_hi
+            } else {
+                th.br_accent
+            },
         );
         draw_text(
             hdc,
@@ -1242,12 +1288,21 @@ mod win_gui {
                     hdc,
                     cb,
                     px(dpi, 5),
-                    if hovered || selected { th.pen_accent } else { th.pen_border },
+                    if hovered || selected {
+                        th.pen_accent
+                    } else {
+                        th.pen_border
+                    },
                 );
             }
 
             if !editing_row {
-                let tr = make_rect(cb.right + px(dpi, 12), rc.top, rc.right - px(dpi, 10), rc.bottom);
+                let tr = make_rect(
+                    cb.right + px(dpi, 12),
+                    rc.top,
+                    rc.right - px(dpi, 10),
+                    rc.bottom,
+                );
                 draw_text(
                     hdc,
                     &t.text,
@@ -1271,7 +1326,12 @@ mod win_gui {
         }
 
         if tasks.len() > vis {
-            let track = make_rect(st.panel_w - l.pad - px(dpi, 4), l.list_y, st.panel_w - l.pad, l.list_bottom);
+            let track = make_rect(
+                st.panel_w - l.pad - px(dpi, 4),
+                l.list_y,
+                st.panel_w - l.pad,
+                l.list_bottom,
+            );
             fill_rounded(hdc, track, px(dpi, 2), th.br_surface);
             let track_h = track.bottom - track.top;
             let thumb_h = px(dpi, 28).max((track_h * vis as i32) / tasks.len() as i32);
@@ -1281,7 +1341,12 @@ mod win_gui {
             } else {
                 ((track_h - thumb_h) * st.model.scroll as i32) / max_scroll
             };
-            let thumb = make_rect(track.left, track.top + off, track.right, track.top + off + thumb_h);
+            let thumb = make_rect(
+                track.left,
+                track.top + off,
+                track.right,
+                track.top + off + thumb_h,
+            );
             fill_rounded(hdc, thumb, px(dpi, 2), th.br_hover);
         }
         RestoreDC(hdc, saved);
@@ -1299,7 +1364,12 @@ mod win_gui {
         draw_text(
             hdc,
             hint,
-            make_rect(l.pad, l.footer_y, st.panel_w - l.pad, l.footer_y + px(dpi, 20)),
+            make_rect(
+                l.pad,
+                l.footer_y,
+                st.panel_w - l.pad,
+                l.footer_y + px(dpi, 20),
+            ),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
             color,
             st.font_caption,
@@ -1308,13 +1378,23 @@ mod win_gui {
         if matches!(st.model.mode, PanelMode::ConfirmPurge) {
             let cw = st.panel_w - l.pad * 4;
             let mid = st.panel_h / 2;
-            let card = make_rect(l.pad * 2, mid - px(dpi, 52), l.pad * 2 + cw, mid + px(dpi, 52));
+            let card = make_rect(
+                l.pad * 2,
+                mid - px(dpi, 52),
+                l.pad * 2 + cw,
+                mid + px(dpi, 52),
+            );
             fill_rounded(hdc, card, px(dpi, 12), th.br_surface);
             stroke_rounded(hdc, card, px(dpi, 12), th.pen_danger);
             draw_text(
                 hdc,
                 "Clear tasks?",
-                make_rect(card.left + px(dpi, 8), card.top + px(dpi, 14), card.right - px(dpi, 8), card.top + px(dpi, 40)),
+                make_rect(
+                    card.left + px(dpi, 8),
+                    card.top + px(dpi, 14),
+                    card.right - px(dpi, 8),
+                    card.top + px(dpi, 40),
+                ),
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE,
                 th.pal.text,
                 st.font_title,
@@ -1322,7 +1402,12 @@ mod win_gui {
             draw_text(
                 hdc,
                 "y = clear all     d = clear checked",
-                make_rect(card.left + px(dpi, 8), card.top + px(dpi, 42), card.right - px(dpi, 8), card.top + px(dpi, 64)),
+                make_rect(
+                    card.left + px(dpi, 8),
+                    card.top + px(dpi, 42),
+                    card.right - px(dpi, 8),
+                    card.top + px(dpi, 64),
+                ),
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
                 th.pal.text,
                 st.font_caption,
@@ -1330,7 +1415,12 @@ mod win_gui {
             draw_text(
                 hdc,
                 "esc = cancel",
-                make_rect(card.left + px(dpi, 8), card.top + px(dpi, 66), card.right - px(dpi, 8), card.bottom - px(dpi, 12)),
+                make_rect(
+                    card.left + px(dpi, 8),
+                    card.top + px(dpi, 66),
+                    card.right - px(dpi, 8),
+                    card.bottom - px(dpi, 12),
+                ),
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE,
                 th.pal.muted,
                 st.font_caption,
@@ -1413,12 +1503,7 @@ mod win_gui {
         }
     }
 
-    unsafe extern "system" fn edit_proc(
-        hwnd: HWND,
-        msg: u32,
-        wp: WPARAM,
-        lp: LPARAM,
-    ) -> LRESULT {
+    unsafe extern "system" fn edit_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         let (is_row, old_proc) = with_gui(|st| {
             let is_row = hwnd == st.h_row_edit;
             let old = if is_row {
@@ -1433,7 +1518,9 @@ mod win_gui {
             WM_KEYDOWN => {
                 let mut handled = false;
                 with_gui(|st| {
-                    if wp != VK_SHIFT as usize && wp != VK_CONTROL as usize && wp != VK_MENU as usize
+                    if wp != VK_SHIFT as usize
+                        && wp != VK_CONTROL as usize
+                        && wp != VK_MENU as usize
                     {
                         st.pinned = true;
                     }
@@ -1544,12 +1631,7 @@ mod win_gui {
         DestroyMenu(menu);
     }
 
-    unsafe extern "system" fn wnd_proc(
-        hwnd: HWND,
-        msg: u32,
-        wp: WPARAM,
-        lp: LPARAM,
-    ) -> LRESULT {
+    unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         match msg {
             WM_CREATE => {
                 with_gui(|st| {
@@ -1583,7 +1665,8 @@ mod win_gui {
                         st.hinst,
                         null(),
                     );
-                    let oi = SetWindowLongPtrW(st.h_input, GWLP_WNDPROC, edit_proc as usize as isize);
+                    let oi =
+                        SetWindowLongPtrW(st.h_input, GWLP_WNDPROC, edit_proc as usize as isize);
                     st.old_input_proc = std::mem::transmute::<isize, WNDPROC>(oi);
                     let orr =
                         SetWindowLongPtrW(st.h_row_edit, GWLP_WNDPROC, edit_proc as usize as isize);
@@ -1663,11 +1746,34 @@ mod win_gui {
                     }
                     let l = st.layout();
                     let confirm = matches!(st.model.mode, PanelMode::ConfirmPurge);
-                    let ha = in_rect(pt, make_rect(l.add_x, l.input_y, l.add_x + l.add_w, l.input_y + l.input_h));
-                    let hc = !confirm && in_rect(pt, make_rect(l.clear_x, l.clear_y, l.clear_x + l.clear_w, l.clear_y + l.clear_h));
-                    let hd = !confirm && in_rect(pt, make_rect(l.dock_x, l.clear_y, l.dock_x + l.dock_w, l.clear_y + l.dock_h));
+                    let ha = in_rect(
+                        pt,
+                        make_rect(l.add_x, l.input_y, l.add_x + l.add_w, l.input_y + l.input_h),
+                    );
+                    let hc = !confirm
+                        && in_rect(
+                            pt,
+                            make_rect(
+                                l.clear_x,
+                                l.clear_y,
+                                l.clear_x + l.clear_w,
+                                l.clear_y + l.clear_h,
+                            ),
+                        );
+                    let hd = !confirm
+                        && in_rect(
+                            pt,
+                            make_rect(
+                                l.dock_x,
+                                l.clear_y,
+                                l.dock_x + l.dock_w,
+                                l.clear_y + l.dock_h,
+                            ),
+                        );
                     let hrz = st.docked && pt.x <= px(st.dpi, 6);
-                    let hr = st.hit_display_row(pt, l).and_then(|di| st.model.order.get(di).copied());
+                    let hr = st
+                        .hit_display_row(pt, l)
+                        .and_then(|di| st.model.order.get(di).copied());
                     let mut changed = ha != st.hover_add
                         || hc != st.hover_clear
                         || hd != st.hover_dock
@@ -1686,7 +1792,8 @@ mod win_gui {
                         let span = (track_h - thumb_h).max(1);
                         let max_scroll = (content - vis).max(0);
                         let dy = pt.y - st.drag_y;
-                        let target = (st.drag_scroll0 as i32 + (dy * max_scroll) / span).clamp(0, max_scroll);
+                        let target = (st.drag_scroll0 as i32 + (dy * max_scroll) / span)
+                            .clamp(0, max_scroll);
                         st.model.scroll = target as usize;
                         changed = true;
                     }
@@ -1732,7 +1839,11 @@ mod win_gui {
                     let l = st.layout();
                     let vis = l.visible_rows();
                     let content = st.model.store.len();
-                    if content > vis && pt.x >= st.panel_w - l.pad - px(st.dpi, 8) && pt.y >= l.list_y && pt.y < l.list_bottom {
+                    if content > vis
+                        && pt.x >= st.panel_w - l.pad - px(st.dpi, 8)
+                        && pt.y >= l.list_y
+                        && pt.y < l.list_bottom
+                    {
                         let track_h = l.list_bottom - l.list_y;
                         let thumb_h = px(st.dpi, 28).max((track_h * vis as i32) / content as i32);
                         let max_scroll = (content - vis) as i32;
@@ -1783,11 +1894,30 @@ mod win_gui {
                         return;
                     }
                     let l = st.layout();
-                    if in_rect(pt, make_rect(l.add_x, l.input_y, l.add_x + l.add_w, l.input_y + l.input_h)) {
+                    if in_rect(
+                        pt,
+                        make_rect(l.add_x, l.input_y, l.add_x + l.add_w, l.input_y + l.input_h),
+                    ) {
                         st.add_from_input();
-                    } else if in_rect(pt, make_rect(l.dock_x, l.clear_y, l.dock_x + l.dock_w, l.clear_y + l.dock_h)) {
+                    } else if in_rect(
+                        pt,
+                        make_rect(
+                            l.dock_x,
+                            l.clear_y,
+                            l.dock_x + l.dock_w,
+                            l.clear_y + l.dock_h,
+                        ),
+                    ) {
                         st.toggle_dock();
-                    } else if in_rect(pt, make_rect(l.clear_x, l.clear_y, l.clear_x + l.clear_w, l.clear_y + l.clear_h)) {
+                    } else if in_rect(
+                        pt,
+                        make_rect(
+                            l.clear_x,
+                            l.clear_y,
+                            l.clear_x + l.clear_w,
+                            l.clear_y + l.clear_h,
+                        ),
+                    ) {
                         st.model.request_purge();
                         st.invalidate();
                     }
@@ -1922,7 +2052,11 @@ mod win_gui {
                     } else if !st.pinned && pt.x < st.x_expanded - px(st.dpi, 8) {
                         st.collapse(true);
                     }
-                    let target = if st.expanded { st.x_expanded } else { st.x_collapsed };
+                    let target = if st.expanded {
+                        st.x_expanded
+                    } else {
+                        st.x_collapsed
+                    };
                     if st.x != target {
                         let diff = target - st.x;
                         let mut step = diff / 2;
@@ -1945,7 +2079,11 @@ mod win_gui {
                 let cursor_id = with_gui(|st| {
                     if st.hover_resize {
                         Some(IDC_SIZEWE)
-                    } else if st.hover_add || st.hover_clear || st.hover_dock || st.hover_row.is_some() {
+                    } else if st.hover_add
+                        || st.hover_clear
+                        || st.hover_dock
+                        || st.hover_row.is_some()
+                    {
                         Some(IDC_HAND)
                     } else {
                         None
@@ -2170,10 +2308,22 @@ mod win_gui {
                 }
             }
             let dock_combos = [
-                (MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b' ' as u32),
-                (MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b'K' as u32),
-                (MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b'Z' as u32),
-                (MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b'J' as u32),
+                (
+                    MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                    b' ' as u32,
+                ),
+                (
+                    MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                    b'K' as u32,
+                ),
+                (
+                    MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                    b'Z' as u32,
+                ),
+                (
+                    MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                    b'J' as u32,
+                ),
             ];
             for (mods, vk) in dock_combos {
                 if RegisterHotKey(hwnd, HOTKEY_DOCK, mods, vk) != 0 {

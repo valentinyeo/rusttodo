@@ -152,11 +152,13 @@ mod tests {
     #[test]
     fn extracts_unicode_transcript_from_deepgram_json() {
         let resp = br#"{"results":{"channels":[{"alternatives":[{"transcript":"  Buy caf\u00e9 milk  "}]}]}}"#;
+        assert_eq!(extract_transcript(resp).as_deref(), Some("Buy café milk"));
         assert_eq!(
-            extract_transcript(resp).as_deref(),
-            Some("Buy café milk")
+            extract_transcript(
+                br#"{"results":{"channels":[{"alternatives":[{"transcript":"   "}]}]}}"#
+            ),
+            None
         );
-        assert_eq!(extract_transcript(br#"{"results":{"channels":[{"alternatives":[{"transcript":"   "}]}]}}"#), None);
     }
 
     #[test]

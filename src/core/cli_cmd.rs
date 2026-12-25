@@ -280,25 +280,45 @@ mod tests {
         let path = PathBuf::from("/tmp/todo.txt");
         let mut store = TodoStore::new();
 
-        let res = execute(parse_args(&strs(&["add", "buy", "oat", "milk"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["add", "buy", "oat", "milk"])).unwrap(),
+            &mut store,
+            &path,
+        );
         assert_eq!(res.exit_code, 0);
         assert_eq!(res.stdout, "added #1\n");
         assert!(res.mutated);
 
-        let res = execute(parse_args(&strs(&["add", "quote \"and\" \\slash"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["add", "quote \"and\" \\slash"])).unwrap(),
+            &mut store,
+            &path,
+        );
         assert_eq!(res.stdout, "added #2\n");
 
-        let res = execute(parse_args(&strs(&["done", "1"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["done", "1"])).unwrap(),
+            &mut store,
+            &path,
+        );
         assert_eq!(res.exit_code, 0);
 
-        let res = execute(parse_args(&strs(&["list", "--json"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["list", "--json"])).unwrap(),
+            &mut store,
+            &path,
+        );
         let parsed: serde_json::Value = serde_json::from_str(&res.stdout).unwrap();
         assert_eq!(parsed.as_array().unwrap().len(), 1);
         assert_eq!(parsed[0]["i"], 2);
         assert_eq!(parsed[0]["done"], false);
         assert_eq!(parsed[0]["text"], "quote \"and\" \\slash");
 
-        let res = execute(parse_args(&strs(&["list", "--all", "--json"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["list", "--all", "--json"])).unwrap(),
+            &mut store,
+            &path,
+        );
         let parsed: serde_json::Value = serde_json::from_str(&res.stdout).unwrap();
         assert_eq!(parsed.as_array().unwrap().len(), 2);
 
@@ -306,7 +326,11 @@ mod tests {
         assert_eq!(res.exit_code, 1);
         assert!(!res.mutated);
 
-        let res = execute(parse_args(&strs(&["clear", "--done", "--yes"])).unwrap(), &mut store, &path);
+        let res = execute(
+            parse_args(&strs(&["clear", "--done", "--yes"])).unwrap(),
+            &mut store,
+            &path,
+        );
         assert_eq!(res.exit_code, 0);
         assert_eq!(store.len(), 1);
         assert_eq!(store.tasks()[0].text, "quote \"and\" \\slash");

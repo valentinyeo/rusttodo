@@ -35,4 +35,4 @@ python3 .claude/skills/formal-verify-todo-cli/scripts/check-mutation.py
 ## Coverage Record
 
 - Files: `src/core/store.rs`, `src/core/panel_model.rs`, `src/core/config.rs`, `src/core/dictation_core.rs`
-- Sync commit: initial `main` commit (update after modifying any covered file)
+- Sync status: audited after rustfmt + Win32 compile fixes (zero behavioral change to verified properties)
