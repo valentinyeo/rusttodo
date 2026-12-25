@@ -101,9 +101,7 @@ fn main() -> ExitCode {
     if let Some(code) = handle_cli_flags(&args) {
         return code;
     }
-    eprintln!(
-        "rusttodopanel GUI runs on Windows. Use `rusttodo` on Linux, or pass --self-test."
-    );
+    eprintln!("rusttodopanel GUI runs on Windows. Use `rusttodo` on Linux, or pass --self-test.");
     ExitCode::from(1)
 }
 
