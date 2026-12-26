@@ -1,6 +1,6 @@
 [package]
 name = "rusttodo"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Minimal keyboard-first CLI and Windows edge-reveal GUI todo manager rewritten in Rust"
 license = "MIT"
