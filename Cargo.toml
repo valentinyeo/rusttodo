@@ -1,6 +1,6 @@
 [package]
 name = "rusttodo"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 description = "Minimal keyboard-first CLI and Windows edge-reveal GUI todo manager rewritten in Rust"
 license = "MIT"
@@ -33,6 +33,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_Networking_WinHttp",
     "Win32_System_Com",
     "Win32_System_LibraryLoader",
+    "Win32_System_Power",
     "Win32_System_Registry",
     "Win32_Security",
     "Win32_System_Threading",

@@ -160,8 +160,13 @@ mod win_gui {
         WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
         WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_FLAG_SECURE,
     };
+    use windows_sys::core::GUID;
     use windows_sys::Win32::System::Com::CoTaskMemFree;
     use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleW};
+    use windows_sys::Win32::System::Power::{
+        RegisterPowerSettingNotification, UnregisterPowerSettingNotification, HPOWERNOTIFY,
+        POWERBROADCAST_SETTING,
+    };
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     use windows_sys::Win32::System::Threading::{
         AttachThreadInput, CreateMutexW, GetCurrentThreadId,
@@ -186,17 +191,25 @@ mod win_gui {
         FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetMessageW,
         GetSystemMetrics, GetWindowTextW, GetWindowThreadProcessId, KillTimer, LoadCursorW,
         LoadIconW, MoveWindow, PostMessageW, PostQuitMessage, RegisterClassExW, SendMessageW,
-        SetCursor, SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowLongPtrW,
-        SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TrackPopupMenu,
-        TranslateMessage, CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, GWLP_WNDPROC, HICON, HMENU,
-        HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION, LR_DEFAULTCOLOR,
-        MF_CHECKED, MF_STRING, MSG, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE,
-        SWP_NOZORDER, SW_HIDE, SW_SHOW, SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE,
-        WM_ACTIVATE, WM_APP, WM_CHAR, WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY,
-        WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-        WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NULL, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR,
-        WM_SETTINGCHANGE, WM_SIZE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD,
-        WS_CLIPCHILDREN, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        SetCoalescableTimer, SetCursor, SetForegroundWindow, SetProcessDPIAware, SetTimer,
+        SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
+        TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, ES_AUTOHSCROLL, GWLP_WNDPROC,
+        HICON, HMENU, HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_SIZEWE, IDI_APPLICATION,
+        LR_DEFAULTCOLOR, MF_CHECKED, MF_STRING, MSG, PBT_POWERSETTINGCHANGE, SM_CXSCREEN,
+        SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
+        SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CHAR, WM_COMMAND,
+        WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN,
+        WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+        WM_NULL, WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE,
+        WM_SIZE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD, WS_CLIPCHILDREN,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+    };
+
+    const GUID_CONSOLE_DISPLAY_STATE: GUID = GUID {
+        data1: 0x6FE6_9556,
+        data2: 0x704A,
+        data3: 0x47A0,
+        data4: [0x8F, 0x24, 0xC2, 0x8D, 0x93, 0x6F, 0xDA, 0x47],
     };
 
     const WIM_DATA: u32 = 0x03C0;
@@ -215,7 +228,9 @@ mod win_gui {
     const WM_SHOW: u32 = WM_APP + 3;
     const WM_APPBAR: u32 = WM_APP + 4;
     const TIMER_POLL: usize = 1;
-    const POLL_MS: u32 = 40;
+    const ANIM_MS: u32 = 40;
+    const UNPINNED_MS: u32 = 150;
+    const IDLE_RELOAD_MS: u32 = 2000;
     const RT_ICON_VERSION: u32 = 0x0003_0000;
     const ICON_BYTES: &[u8] = include_bytes!("../icon.ico");
 
@@ -623,6 +638,8 @@ mod win_gui {
         config_path: PathBuf,
         last_mtime: Option<SystemTime>,
         tick_count: u32,
+        display_off: bool,
+        active_timer_ms: u32,
         model: PanelModel,
     }
 
@@ -845,12 +862,55 @@ mod win_gui {
             }
         }
 
+        fn desired_timer_ms(&self) -> u32 {
+            if self.display_off {
+                return 0;
+            }
+            let target = if self.docked || self.expanded {
+                self.x_expanded
+            } else {
+                self.x_collapsed
+            };
+            if !self.docked && self.x != target {
+                ANIM_MS
+            } else if !self.docked && !self.expanded {
+                0
+            } else if !self.docked && self.expanded && !self.pinned {
+                UNPINNED_MS
+            } else {
+                IDLE_RELOAD_MS
+            }
+        }
+
+        fn sync_timer(&mut self) {
+            if self.hwnd.is_null() {
+                return;
+            }
+            let want = self.desired_timer_ms();
+            if want == self.active_timer_ms {
+                return;
+            }
+            unsafe {
+                if self.active_timer_ms != 0 {
+                    KillTimer(self.hwnd, TIMER_POLL);
+                }
+                if want == ANIM_MS {
+                    SetTimer(self.hwnd, TIMER_POLL, want, None);
+                } else if want > 0 {
+                    let tol = if want >= IDLE_RELOAD_MS { 500 } else { 50 };
+                    SetCoalescableTimer(self.hwnd, TIMER_POLL, want, None, tol);
+                }
+            }
+            self.active_timer_ms = want;
+        }
+
         fn expand_and_focus(&mut self) {
             self.reload_tasks_if_changed(false);
             self.expanded = true;
             self.pinned = true;
             self.steal_focus();
             self.invalidate();
+            self.sync_timer();
         }
 
         fn collapse(&mut self, restore: bool) {
@@ -860,6 +920,7 @@ mod win_gui {
             self.model.mode = PanelMode::Normal;
             if self.docked {
                 self.invalidate();
+                self.sync_timer();
                 return;
             }
             self.expanded = false;
@@ -873,6 +934,7 @@ mod win_gui {
             }
             self.prev_fg = null_mut();
             self.invalidate();
+            self.sync_timer();
         }
 
         fn toggle_panel(&mut self) {
@@ -936,6 +998,7 @@ mod win_gui {
             self.pinned = true;
             self.position_docked();
             self.save_config();
+            self.sync_timer();
         }
 
         fn exit_dock_mode(&mut self) {
@@ -958,6 +1021,7 @@ mod win_gui {
             self.pinned = false;
             self.set_panel_x(self.x_collapsed);
             self.position_input();
+            self.sync_timer();
             self.save_config();
         }
 
@@ -1716,6 +1780,15 @@ mod win_gui {
             WM_MOUSEMOVE => {
                 let pt = point_from_lparam(lp);
                 with_gui(|st| {
+                    if !st.docked && !st.expanded && !st.drag_scroll {
+                        st.reload_tasks_if_changed(false);
+                        st.expanded = true;
+                        st.pinned = false;
+                        st.steal_focus();
+                        st.invalidate();
+                        st.sync_timer();
+                        return;
+                    }
                     if st.resizing {
                         let mut cur = POINT { x: 0, y: 0 };
                         GetCursorPos(&mut cur);
@@ -1808,6 +1881,7 @@ mod win_gui {
                 let pt = point_from_lparam(lp);
                 with_gui(|st| {
                     st.pinned = true;
+                    st.sync_timer();
                     SetFocus(st.hwnd);
                     if matches!(st.model.mode, PanelMode::ConfirmPurge) {
                         st.model.mode = PanelMode::Normal;
@@ -1954,6 +2028,7 @@ mod win_gui {
                         st.pinned = true;
                         dict_toggle();
                         st.invalidate();
+                        st.sync_timer();
                     }
                     HOTKEY_DOCK => st.toggle_dock(),
                     _ => {}
@@ -2029,32 +2104,36 @@ mod win_gui {
                 }
                 0
             }
+            WM_POWERBROADCAST if wp as u32 == PBT_POWERSETTINGCHANGE && lp != 0 => {
+                let setting = &*(lp as *const POWERBROADCAST_SETTING);
+                if setting.PowerSetting.data1 == GUID_CONSOLE_DISPLAY_STATE.data1 {
+                    let off = setting.Data[0] == 0;
+                    with_gui(|st| {
+                        if st.display_off != off {
+                            st.display_off = off;
+                            st.sync_timer();
+                        }
+                    });
+                }
+                1
+            }
             WM_TIMER => {
                 with_gui(|st| {
                     st.tick_count = st.tick_count.wrapping_add(1);
-                    if st.tick_count % 25 == 0 {
+                    let should_reload = st.active_timer_ms >= IDLE_RELOAD_MS
+                        || (st.active_timer_ms == UNPINNED_MS && st.tick_count % 8 == 0)
+                        || (st.active_timer_ms == ANIM_MS && st.tick_count % 25 == 0);
+                    if should_reload {
                         st.reload_tasks_if_changed(false);
                     }
                     if st.docked {
+                        st.sync_timer();
                         return;
                     }
                     let mut pt = POINT { x: 0, y: 0 };
-                    if GetCursorPos(&mut pt) == 0 {
-                        return;
-                    }
-                    if !st.expanded {
-                        if pt.x >= st.area_right - px(st.dpi, 3)
-                            && pt.y >= st.zone_top
-                            && pt.y < st.zone_bottom
-                            && !st.drag_scroll
-                        {
-                            st.reload_tasks_if_changed(false);
-                            st.expanded = true;
-                            st.pinned = false;
-                            st.steal_focus();
-                            st.invalidate();
-                        }
-                    } else if !st.pinned && pt.x < st.x_expanded - px(st.dpi, 8) {
+                    if GetCursorPos(&mut pt) != 0 && st.expanded && !st.pinned
+                        && pt.x < st.x_expanded - px(st.dpi, 8)
+                    {
                         st.collapse(true);
                     }
                     let target = if st.expanded {
@@ -2077,6 +2156,7 @@ mod win_gui {
                         }
                         st.set_panel_x(st.x + step);
                     }
+                    st.sync_timer();
                 });
                 0
             }
@@ -2240,6 +2320,8 @@ mod win_gui {
                 config_path,
                 last_mtime: None,
                 tick_count: 0,
+                display_off: false,
+                active_timer_ms: 0,
                 model: PanelModel::default(),
             };
 
@@ -2288,7 +2370,8 @@ mod win_gui {
             dict_init_key(hwnd);
             ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             UpdateWindow(hwnd);
-            SetTimer(hwnd, TIMER_POLL, POLL_MS, None);
+            let p_disp: HPOWERNOTIFY =
+                RegisterPowerSettingNotification(hwnd, &GUID_CONSOLE_DISPLAY_STATE, 0);
 
             let open_combos = [
                 (MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, b' ' as u32),
@@ -2352,12 +2435,16 @@ mod win_gui {
                     st.enter_dock_mode();
                 }
                 st.reload_tasks_if_changed(true);
+                st.sync_timer();
             });
 
             let mut msg: MSG = std::mem::zeroed();
             while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
+            }
+            if p_disp != 0 {
+                UnregisterPowerSettingNotification(p_disp);
             }
         }
     }
