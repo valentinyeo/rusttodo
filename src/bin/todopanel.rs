@@ -1781,12 +1781,15 @@ mod win_gui {
                 let pt = point_from_lparam(lp);
                 with_gui(|st| {
                     if !st.docked && !st.expanded && !st.drag_scroll {
-                        st.reload_tasks_if_changed(false);
-                        st.expanded = true;
-                        st.pinned = false;
-                        st.steal_focus();
-                        st.invalidate();
-                        st.sync_timer();
+                        let screen_y = st.panel_y + pt.y;
+                        if screen_y >= st.zone_top && screen_y < st.zone_bottom {
+                            st.reload_tasks_if_changed(false);
+                            st.expanded = true;
+                            st.pinned = false;
+                            st.steal_focus();
+                            st.invalidate();
+                            st.sync_timer();
+                        }
                         return;
                     }
                     if st.resizing {
