@@ -138,6 +138,7 @@ mod win_gui {
     };
     use todo_cli_rs::core::store::TodoStore;
 
+    use windows_sys::core::GUID;
     use windows_sys::Win32::Foundation::{
         GetLastError, ERROR_ALREADY_EXISTS, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM,
     };
@@ -160,7 +161,6 @@ mod win_gui {
         WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
         WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_FLAG_SECURE,
     };
-    use windows_sys::core::GUID;
     use windows_sys::Win32::System::Com::CoTaskMemFree;
     use windows_sys::Win32::System::LibraryLoader::{GetModuleFileNameW, GetModuleHandleW};
     use windows_sys::Win32::System::Power::{
@@ -198,10 +198,10 @@ mod win_gui {
         LR_DEFAULTCOLOR, MF_CHECKED, MF_STRING, MSG, PBT_POWERSETTINGCHANGE, SM_CXSCREEN,
         SM_CYSCREEN, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
         SW_SHOWNOACTIVATE, TPM_RIGHTBUTTON, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CHAR, WM_COMMAND,
-        WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN,
-        WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-        WM_NULL, WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE,
-        WM_SIZE, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD, WS_CLIPCHILDREN,
+        WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_HOTKEY, WM_KEYDOWN, WM_KILLFOCUS,
+        WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NULL,
+        WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE, WM_SIZE,
+        WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WNDPROC, WS_CHILD, WS_CLIPCHILDREN,
         WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
 
@@ -2131,7 +2131,9 @@ mod win_gui {
                         return;
                     }
                     let mut pt = POINT { x: 0, y: 0 };
-                    if GetCursorPos(&mut pt) != 0 && st.expanded && !st.pinned
+                    if GetCursorPos(&mut pt) != 0
+                        && st.expanded
+                        && !st.pinned
                         && pt.x < st.x_expanded - px(st.dpi, 8)
                     {
                         st.collapse(true);
